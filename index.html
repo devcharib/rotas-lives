@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rotas do Dia</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Shared */
+  --accent:  #2563eb;
+  --yellow:  #f59e0b;
+  --green:   #16a34a;
+  --red:     #dc2626;
+  --mono:    'DM Mono', monospace;
+  --display: 'Syne', sans-serif;
+  --body:    'DM Sans', sans-serif;
+  --r:       10px;
+
+  /* Empresa (light) */
+  --e-bg:      #f1f5f9;
+  --e-surface: #ffffff;
+  --e-border:  #e2e8f0;
+  --e-text:    #0f172a;
+  --e-muted:   #64748b;
+
+  /* Logistica (dark) */
+  --l-bg:      #0c0e14;
+  --l-s1:      #13151f;
+  --l-s2:      #1b1e2e;
+  --l-s3:      #22263a;
+  --l-border:  #272b42;
+  --l-text:    #e6e8f4;
+  --l-muted:   #6b7099;
+  --l-yellow:  #fbbf24;
+  --l-green:   #34d399;
+  --l-blue:    #60a5fa;
+}
+
+body {
+  font-family: var(--body);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ── HEADER (adapts per view) ─────────────────────────────────── */
+header {
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+body.view-empresa header {
+  background: #fff;
+  border-bottom: 2px solid var(--e-border);
+  color: var(--e-text);
+}
+
+body.view-logistica header {
+  background: #fff;
+  border-bottom: 2px solid var(--e-border);
+  color: var(--e-text);
+}
+
+.logo {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+}
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+.timestamp {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+body.view-empresa .timestamp { color: var(--e-muted); }
+body.view-logistica .timestamp { color: var(--e-muted); }
+
+/* ── TABS ─────────────────────────────────────────────────────── */
+.tab-bar { display: flex; gap: 2px; padding: 3px; border-radius: 8px; }
+body.view-empresa .tab-bar  { background: var(--e-border); }
+body.view-logistica .tab-bar { background: var(--e-border); }
+
+.tab {
+  padding: 6px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--body);
+  background: transparent;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+
+body.view-empresa  .tab { color: var(--e-muted); }
+body.view-logistica .tab { color: var(--e-muted); }
+.tab.active { background: var(--accent); color: #fff !important; }
+
+/* ── TOOLBAR ──────────────────────────────────────────────────── */
+.toolbar {
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+body.view-empresa .toolbar {
+  background: #fff;
+  border-bottom: 1px solid var(--e-border);
+}
+
+body.view-logistica .toolbar {
+  background: #fff;
+  border-bottom: 1px solid var(--e-border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--r);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  font-family: var(--body);
+  transition: all 0.15s;
+  text-decoration: none;
+  letter-spacing: 0.2px;
+}
+.btn:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-forms  { background: #16a34a; color: #fff; }
+.btn-ghost-light { background: var(--e-border); color: var(--e-text); }
+.btn-ghost-dark  { background: var(--e-border); color: var(--e-text); border: 1px solid var(--e-border); }
+
+.pulse {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%  { box-shadow: 0 0 0 0 rgba(22,163,74,0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(22,163,74,0); }
+  100%{ box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+}
+
+/* ── SETUP BANNER ─────────────────────────────────────────────── */
+.setup-banner {
+  margin: 16px 28px 0;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: var(--r);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #92400e;
+  font-weight: 500;
+}
+
+/* ── MAIN ─────────────────────────────────────────────────────── */
+main { padding: 20px 28px 60px; transition: background 0.3s; }
+body.view-empresa main  { background: var(--e-bg); }
+body.view-logistica main { background: var(--e-bg); }
+
+/* ═══════════════════════════════════════════════════════════════
+   EMPRESA VIEW  —  light, TV-ready
+═══════════════════════════════════════════════════════════════ */
+
+.route-columns {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.route-col {
+  flex: 1;
+  min-width: 300px;
+  background: var(--e-surface);
+  border: 1.5px solid var(--e-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+/* Colored top stripe per route */
+.col-stripe {
+  height: 6px;
+}
+
+.col-header {
+  padding: 16px 18px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--e-border);
+}
+
+.col-title {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--e-text);
+  letter-spacing: -0.3px;
+}
+
+.col-badge {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--e-muted);
+  background: var(--e-bg);
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--e-border);
+}
+
+/* Mini counters row */
+.col-counters {
+  display: flex;
+  border-bottom: 1px solid var(--e-border);
+}
+
+.col-counter {
+  flex: 1;
+  padding: 10px 0;
+  text-align: center;
+  border-right: 1px solid var(--e-border);
+}
+.col-counter:last-child { border-right: none; }
+
+.col-counter-num {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+.col-counter-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-top: 2px;
+  color: var(--e-muted);
+}
+
+.ccn-wait { color: #94a3b8; }
+.ccn-sep  { color: var(--yellow); }
+.ccn-conf { color: var(--green); }
+
+/* Client list */
+.client-list {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.client-list::-webkit-scrollbar { width: 4px; }
+.client-list::-webkit-scrollbar-thumb { background: var(--e-border); border-radius: 2px; }
+
+.client-card {
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1.5px solid transparent;
+  animation: slideIn 0.25s ease;
+  transition: border-color 0.2s, background 0.2s;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Status de aguardando */
+.client-card.aguardando {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+/* Status separado — amarelo forte */
+.client-card.separado {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+/* Status conferido — some da visão empresa */
+.client-card.conferido {
+  display: none;
+}
+
+/* Status indicator bar on left */
+.status-bar {
+  width: 4px;
+  border-radius: 99px;
+  align-self: stretch;
+  flex-shrink: 0;
+  min-height: 36px;
+}
+.aguardando .status-bar { background: #cbd5e1; }
+.separado   .status-bar { background: var(--yellow); }
+
+.client-info { flex: 1; min-width: 0; }
+
+.client-nome {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--e-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.client-cod {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--e-muted);
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.status-chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 99px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chip-wait { background: #f1f5f9; color: #94a3b8; }
+.chip-sep  { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+
+/* ═══════════════════════════════════════════════════════════════
+   LOGISTICA VIEW  —  dark, refined colors
+═══════════════════════════════════════════════════════════════ */
+
+.logi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: #fff;
+  border: 1.5px solid var(--e-border);
+  border-radius: var(--r);
+  padding: 22px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+.stat-card.total::after { background: #2563eb; }
+.stat-card.sep::after   { background: #f59e0b; }
+.stat-card.conf::after  { background: #16a34a; }
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--e-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+}
+.stat-num {
+  font-family: var(--display);
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+}
+.total .stat-num { color: #2563eb; }
+.sep   .stat-num { color: #d97706; }
+.conf  .stat-num { color: #16a34a; }
+.stat-sub { font-size: 12px; color: var(--e-muted); margin-top: 8px; }
+
+.section-label {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--e-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 14px;
+}
+
+.rota-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.rota-stat-card {
+  background: #fff;
+  border: 1.5px solid var(--e-border);
+  border-radius: var(--r);
+  padding: 18px;
+}
+
+.rota-stat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.rota-stat-name {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--e-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rota-dot {
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.rota-counters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.rota-counter {
+  background: var(--e-bg);
+  border-radius: 8px;
+  padding: 12px 8px;
+  text-align: center;
+  border: 1px solid var(--e-border);
+}
+
+.rota-counter-num {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+}
+.rota-counter-lbl {
+  font-size: 10px;
+  color: var(--e-muted);
+  margin-top: 3px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.num-aguard { color: #94a3b8; }
+.num-sep    { color: #d97706; }
+.num-conf   { color: #16a34a; }
+
+.prog-wrap { margin-top: 12px; }
+.prog-track {
+  height: 5px;
+  background: var(--e-border);
+  border-radius: 99px;
+  overflow: hidden;
+  display: flex;
+}
+.prog-fill-sep  { background: #f59e0b; transition: width 0.5s; }
+.prog-fill-conf { background: #16a34a;  transition: width 0.5s; }
+
+/* ── MODAL ────────────────────────────────────────────────────── */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.overlay.open { display: flex; }
+
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%;
+  max-width: 480px;
+  margin: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal-title {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 22px;
+}
+.field { margin-bottom: 16px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+.field input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #0f172a;
+  font-size: 13px;
+  font-family: var(--mono);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.field input:focus { border-color: var(--accent); background: #fff; }
+.field-hint { font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.6; }
+.field-hint code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: var(--mono); color: var(--accent); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+.btn-modal-cancel { background: #f1f5f9; color: #64748b; }
+.btn-modal-save   { background: var(--accent); color: #fff; }
+
+/* ── EMPTY / SPINNER ──────────────────────────────────────────── */
+.empty { text-align: center; padding: 60px 20px; }
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty p { font-size: 13px; line-height: 1.7; }
+body.view-empresa  .empty { color: var(--e-muted); }
+body.view-logistica .empty { color: var(--e-muted); }
+
+.spin {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spinning 0.6s linear infinite;
+  vertical-align: middle;
+}
+@keyframes spinning { to { transform: rotate(360deg); } }
+
+/* ── RESPONSIVE ───────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  header, .toolbar { padding: 0 16px; }
+  .toolbar { padding: 12px 16px; }
+  main { padding: 16px 16px 60px; }
+  .logi-grid { grid-template-columns: 1fr 1fr; }
+  .route-columns { flex-direction: column; }
+  .route-col { min-width: unset; width: 100%; }
+  .setup-banner { margin: 12px 16px 0; }
+}
+</style>
+</head>
+<body class="view-empresa">
+
+<header>
+  <div class="logo">
+    Rotas do Dia
+    <span class="logo-badge">LIVE</span>
+  </div>
+  <div class="header-right">
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchView('empresa')">🏭 Empresa</button>
+      <button class="tab" onclick="switchView('logistica')">🚚 Logística</button>
+    </div>
+    <span class="timestamp" id="ts">--:--:--</span>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="btn btn-accent" onclick="loadData()"><span id="ri">↻</span> Atualizar</button>
+  <a id="forms-btn" href="#" target="_blank" class="btn btn-forms">✏️ Registrar status</a>
+  <div style="flex:1"></div>
+  <span class="pulse" id="live-dot" style="display:none"></span>
+  <button class="btn" id="cfg-btn" onclick="openModal()">⚙ Configurar</button>
+</div>
+
+<div class="setup-banner" id="setup-banner">
+  ⚠️ Configure o ID publicado da planilha e o link do Forms para ativar o sistema.
+  <button class="btn btn-accent" onclick="openModal()" style="flex-shrink:0;font-size:12px">Configurar agora</button>
+</div>
+
+<main>
+  <div id="view-empresa">
+    <div id="empresa-body">
+      <div class="empty"><div class="empty-icon">📋</div><p>Configure e clique em <strong>Atualizar</strong> para carregar as rotas.</p></div>
+    </div>
+  </div>
+  <div id="view-logistica" style="display:none">
+    <div id="logistica-body">
+      <div class="empty"><div class="empty-icon">📊</div><p>Configure e clique em <strong>Atualizar</strong> para ver os contadores.</p></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">⚙ Configuração</div>
+    <div class="field">
+      <label>ID Publicado da Planilha</label>
+      <input type="text" id="cfg-id" placeholder="2PACX-1vTnZiMrYtX8h1Jy..."/>
+      <div class="field-hint">Trecho longo da URL de publicação CSV:<br><code>spreadsheets/d/e/<strong>[ID AQUI]</strong>/pub?output=csv</code></div>
+    </div>
+    <div class="field">
+      <label>Rotas (Nome:GID, separados por vírgula)</label>
+      <input type="text" id="cfg-tabs" placeholder="Rota 1:0, Rota 2:1304853599, Rota 3:99771941"/>
+      <div class="field-hint">
+        O GID está na URL da planilha ao clicar na aba:<br>
+        <code>edit?gid=<strong>[GID AQUI]</strong></code>
+      </div>
+    </div>
+    <div class="field">
+      <label>Link do Google Forms</label>
+      <input type="text" id="cfg-forms" placeholder="https://forms.gle/..."/>
+    </div>
+    <div class="field">
+      <label>Atualização automática (segundos)</label>
+      <input type="text" id="cfg-interval" placeholder="60"/>
+      <div class="field-hint">Use 0 para desativar.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-modal-save"   onclick="saveConfig()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#2563eb','#16a34a','#d97706','#dc2626','#7c3aed','#0891b2','#be185d'];
+
+// TABS loaded from config
+
+let cfg = { sheetId: '', formsUrl: '', interval: 60, tabs: 'Rota 1:0, Rota 2:1304853599, Rota 3:99771941' };
+let routes = {};
+let timer = null;
+let currentView = 'empresa';
+
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+function loadCfg() {
+  try { const s = localStorage.getItem('rtd_cfg'); if (s) cfg = {...cfg, ...JSON.parse(s)}; } catch(e){}
+  document.getElementById('cfg-id').value       = cfg.sheetId  || '';
+  document.getElementById('cfg-forms').value    = cfg.formsUrl || '';
+  document.getElementById('cfg-interval').value = cfg.interval ?? 60;
+  document.getElementById('cfg-tabs').value     = cfg.tabs || '';
+  applyCfg();
+}
+
+function saveConfig() {
+  cfg.sheetId  = document.getElementById('cfg-id').value.trim();
+  cfg.formsUrl = document.getElementById('cfg-forms').value.trim();
+  cfg.interval = parseInt(document.getElementById('cfg-interval').value) || 60;
+  cfg.tabs     = document.getElementById('cfg-tabs').value.trim();
+  localStorage.setItem('rtd_cfg', JSON.stringify(cfg));
+  applyCfg(); closeModal(); loadData();
+}
+
+function applyCfg() {
+  document.getElementById('setup-banner').style.display = cfg.sheetId ? 'none' : 'flex';
+  document.getElementById('forms-btn').href = cfg.formsUrl || '#';
+  clearInterval(timer);
+  if (cfg.interval > 0 && cfg.sheetId) {
+    timer = setInterval(loadData, cfg.interval * 1000);
+    document.getElementById('live-dot').style.display = 'inline-block';
+  }
+  updateBtnStyles();
+}
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+async function loadData() {
+  if (!cfg.sheetId) { openModal(); return; }
+  setR(true);
+  try {
+    routes = await fetchSheets(cfg.sheetId);
+    render();
+    document.getElementById('ts').textContent = new Date().toLocaleTimeString('pt-BR');
+  } catch(e) { showError(e.message); }
+  setR(false);
+}
+
+function parseTabs() {
+  const raw = cfg.tabs || '';
+  return raw.split(',').map(s => s.trim()).filter(Boolean).map(s => {
+    const parts = s.split(':');
+    const gid  = parts.pop().trim();
+    const name = parts.join(':').trim();
+    return { name, gid };
+  }).filter(t => t.name && t.gid);
+}
+
+async function fetchSheets(publishedId) {
+  const result = {};
+  const tabs = parseTabs();
+  if (!tabs.length) throw new Error('Nenhuma rota configurada. Adicione as rotas no campo Configurar.');
+  for (const tab of tabs) {
+    const url = `https://docs.google.com/spreadsheets/d/e/${publishedId}/pub?gid=${tab.gid}&output=csv`;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) continue;
+      const text = await resp.text();
+      if (text.trimStart().startsWith('<')) continue;
+      const clients = parseCsv(text);
+      if (clients.length > 0) result[tab.name] = clients;
+    } catch(e) { continue; }
+  }
+  if (!Object.keys(result).length)
+    throw new Error('Nenhum dado encontrado. Verifique se a planilha está publicada e o ID está correto.');
+  return result;
+}
+
+function parseCsv(text) {
+  const lines = text.trim().split('\n').map(splitLine);
+  if (lines.length < 2) return [];
+  const hdr = lines[0].map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
+  const iC = hdr.findIndex(h => h.includes('codigo')||h.includes('cod'));
+  const iN = hdr.findIndex(h => h.includes('nome')||h.includes('cliente'));
+  const iS = hdr.findIndex(h => h.includes('separado'));
+  const iF = hdr.findIndex(h => h.includes('conferido'));
+  if (iC < 0 || iN < 0) return [];
+  return lines.slice(1).filter(r => r[iN]?.trim()).map(r => ({
+    codigo:    (r[iC]||'').trim(),
+    nome:      (r[iN]||'').trim(),
+    separado:  isTruthy(r[iS]),
+    conferido: isTruthy(r[iF]),
+  }));
+}
+
+function splitLine(line) {
+  const cols=[]; let cur=''; let inQ=false;
+  for (let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){inQ=!inQ;continue;}
+    if(c===','&&!inQ){cols.push(cur.trim());cur='';continue;}
+    cur+=c;
+  }
+  cols.push(cur.trim()); return cols;
+}
+
+function isTruthy(v) {
+  if(!v) return false;
+  return ['sim','yes','true','1','x','s','✓'].includes(v.toLowerCase().trim());
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() { renderEmpresa(); renderLogistica(); }
+
+function renderEmpresa() {
+  const wrap  = document.getElementById('empresa-body');
+  const names = Object.keys(routes);
+  if (!names.length) { wrap.innerHTML = emptyHtml('Nenhuma rota encontrada.'); return; }
+
+  const cols = names.map((rota, i) => {
+    const clients = routes[rota];
+    const color   = COLORS[i % COLORS.length];
+    const total   = clients.length;
+    const sepN    = clients.filter(c => c.separado && !c.conferido).length;
+    const confN   = clients.filter(c => c.conferido).length;
+    const waitN   = total - sepN - confN;
+
+    const cards = clients.map(c => {
+      if (c.conferido) return ''; // hide conferido
+      const cls = c.separado ? 'separado' : 'aguardando';
+      const chip = c.separado
+        ? `<span class="status-chip chip-sep">📦 SEPARADO</span>`
+        : `<span class="status-chip chip-wait">AGUARDANDO</span>`;
+      return `<div class="client-card ${cls}">
+        <div class="status-bar"></div>
+        <div class="client-info">
+          <div class="client-nome">${c.nome}</div>
+          <div class="client-cod"># ${c.codigo}</div>
+        </div>
+        ${chip}
+      </div>`;
+    }).join('');
+
+    return `<div class="route-col">
+      <div class="col-stripe" style="background:${color}"></div>
+      <div class="col-header">
+        <div class="col-title">${rota}</div>
+        <span class="col-badge">${total} clientes</span>
+      </div>
+      <div class="col-counters">
+        <div class="col-counter">
+          <div class="col-counter-num ccn-wait">${waitN}</div>
+          <div class="col-counter-lbl">Aguardando</div>
+        </div>
+        <div class="col-counter">
+          <div class="col-counter-num ccn-sep">${sepN}</div>
+          <div class="col-counter-lbl">Separado</div>
+        </div>
+        <div class="col-counter">
+          <div class="col-counter-num ccn-conf">${confN}</div>
+          <div class="col-counter-lbl">Conferido</div>
+        </div>
+      </div>
+      <div class="client-list">
+        ${cards || '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px">✅ Todos conferidos!</div>'}
+      </div>
+    </div>`;
+  }).join('');
+
+  wrap.innerHTML = `<div class="route-columns">${cols}</div>`;
+}
+
+function renderLogistica() {
+  const wrap  = document.getElementById('logistica-body');
+  const names = Object.keys(routes);
+  if (!names.length) { wrap.innerHTML = emptyHtml('Nenhuma rota encontrada.'); return; }
+
+  let tTotal=0, tSep=0, tConf=0;
+  names.forEach(r => {
+    const c = routes[r];
+    tTotal += c.length;
+    tSep   += c.filter(x => x.separado && !x.conferido).length;
+    tConf  += c.filter(x => x.conferido).length;
+  });
+
+  const globals = `<div class="logi-grid">
+    <div class="stat-card total">
+      <div class="stat-label">Total de Pedidos</div>
+      <div class="stat-num">${tTotal}</div>
+      <div class="stat-sub">${names.length} rota${names.length>1?'s':''} hoje</div>
+    </div>
+    <div class="stat-card sep">
+      <div class="stat-label">Separados</div>
+      <div class="stat-num">${tSep}</div>
+      <div class="stat-sub">${tTotal>0?Math.round(tSep/tTotal*100):0}% do total</div>
+    </div>
+    <div class="stat-card conf">
+      <div class="stat-label">Conferidos</div>
+      <div class="stat-num">${tConf}</div>
+      <div class="stat-sub">Prontos para coletar</div>
+    </div>
+  </div>`;
+
+  const rotaCards = names.map((rota, i) => {
+    const c     = routes[rota];
+    const total = c.length;
+    const sep   = c.filter(x => x.separado && !x.conferido).length;
+    const conf  = c.filter(x => x.conferido).length;
+    const wait  = total - sep - conf;
+    const color = COLORS[i % COLORS.length];
+    const sepPct  = total>0 ? sep/total*100  : 0;
+    const confPct = total>0 ? conf/total*100 : 0;
+
+    return `<div class="rota-stat-card">
+      <div class="rota-stat-header">
+        <div class="rota-stat-name">
+          <div class="rota-dot" style="background:${color}"></div>${rota}
+        </div>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--e-muted)">${total} clientes</span>
+      </div>
+      <div class="rota-counters">
+        <div class="rota-counter"><div class="rota-counter-num num-aguard">${wait}</div><div class="rota-counter-lbl">Aguard.</div></div>
+        <div class="rota-counter"><div class="rota-counter-num num-sep">${sep}</div><div class="rota-counter-lbl">Separado</div></div>
+        <div class="rota-counter"><div class="rota-counter-num num-conf">${conf}</div><div class="rota-counter-lbl">Conferido</div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track">
+          <div class="prog-fill-sep"  style="width:${sepPct}%"></div>
+          <div class="prog-fill-conf" style="width:${confPct}%"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  wrap.innerHTML = `${globals}<div class="section-label">Por Rota</div><div class="rota-cards">${rotaCards}</div>`;
+}
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+function switchView(v) {
+  currentView = v;
+  document.body.className = `view-${v}`;
+  document.getElementById('view-empresa').style.display   = v==='empresa'   ? 'block' : 'none';
+  document.getElementById('view-logistica').style.display = v==='logistica' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&v==='empresa')||(i===1&&v==='logistica'))
+  );
+  updateBtnStyles();
+}
+
+function updateBtnStyles() {
+  const cfgBtn = document.getElementById('cfg-btn');
+  if (currentView === 'empresa') {
+    cfgBtn.className = 'btn btn-ghost-light';
+  } else {
+    cfgBtn.className = 'btn btn-ghost-dark';
+  }
+}
+
+function openModal()  { document.getElementById('overlay').classList.add('open'); }
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('overlay').addEventListener('click', e => { if(e.target.id==='overlay') closeModal(); });
+
+function setR(on) { document.getElementById('ri').innerHTML = on ? '<span class="spin"></span>' : '↻'; }
+
+function showError(msg) {
+  const e = `<div class="empty"><div class="empty-icon">⚠️</div><p>${msg}</p></div>`;
+  document.getElementById('empresa-body').innerHTML = e;
+  document.getElementById('logistica-body').innerHTML = e;
+}
+
+function emptyHtml(msg) {
+  return `<div class="empty"><div class="empty-icon">📭</div><p>${msg}</p></div>`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadCfg();
+setInterval(() => {
+  document.getElementById('ts').textContent = new Date().toLocaleTimeString('pt-BR');
+}, 1000);
+</script>
+</body>
+</html>
